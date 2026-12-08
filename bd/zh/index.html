@@ -596,13 +596,30 @@ footer{padding:30px 0 60px;font-family:var(--mono);font-size:11.5px;color:var(--
   };
   const grid=document.getElementById("qgrid");
   const out=document.getElementById("result");
+  const T={"subject": "诊断结果 – 建议起点：", "hello": "您好，我在网站上做了快速检测，结果如下：", "ticked": "我勾选的项目（{n} 项）：", "start": "建议起点：", "details": ["姓名：", "公司：", "电话："]};
+  const contactLinks=[...document.querySelectorAll('#contact a[href^="mailto:"],#contact a[href*="wa.me/"]')];
+  contactLinks.forEach(a=>a.dataset.base=a.getAttribute("href"));
+  function setLinks(boxes,top){
+    contactLinks.forEach(a=>{
+      const base=a.dataset.base;
+      if(!boxes){a.setAttribute("href",base);return;}
+      const layer=names[top].replace(/\u3000/g," ");
+      const lines=[T.hello,"",T.ticked.replace("{n}",boxes.length)]
+        .concat(boxes.map(b=>"- "+b.parentNode.textContent.trim()),["",T.start+layer,""],T.details);
+      if(base.indexOf("mailto:")===0)
+        a.setAttribute("href",base+"?subject="+encodeURIComponent(T.subject+layer)+"&body="+encodeURIComponent(lines.join("\r\n")));
+      else
+        a.setAttribute("href",base+"?text="+encodeURIComponent(lines.join("\n")));
+    });
+  }
   grid.addEventListener("change",function(){
     const boxes=[...grid.querySelectorAll("input:checked")];
-    if(!boxes.length){out.textContent="勾选后这里会显示建议的起点。";return;}
+    if(!boxes.length){setLinks(null);out.textContent="勾选后这里会显示建议的起点。";return;}
     const tally={1:0,2:0,3:0,4:0};
     boxes.forEach(b=>tally[b.dataset.layer]++);
     const max=Math.max(...Object.values(tally));
     const top=Object.keys(tally).filter(k=>tally[k]===max).map(Number).sort()[0];
+    setLinks(boxes,top);
     out.innerHTML=
       '<div>您勾选了 <strong>'+boxes.length+'</strong> 项。依照分布，建议的起点是：</div>'+
       '<span class="rlayer">'+names[top]+'</span>'+
